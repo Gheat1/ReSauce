@@ -10,11 +10,12 @@ A Chrome extension that customizes your skier in [Shredsauce](https://shredsauce
 - **Weather**: snow, wind, fog and flat light.
 - **Sky**: use your own 360° panorama.
 - **Game screen**: hide the speed, settings button and chat.
+- **Smooth shapes**: ramps and other shapes made of boxes become one smooth piece, to look at and to ride. Off by default (Settings).
 - **Keybinds** for ReSauce and the game's cheats.
 
 Only you see your changes. This is a fan-made mod, not affiliated with Shredsauce. It includes no game files.
 
-The Shredsauce beta runs on a newer engine, so skier, sky and game screen mods don't work there yet.
+The Shredsauce beta runs on a newer engine, so skier, sky, game screen and smooth shape mods don't work there yet.
 
 ## Install (Chrome, Edge, Brave)
 

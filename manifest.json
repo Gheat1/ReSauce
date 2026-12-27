@@ -25,6 +25,7 @@
         "icons.js",
         "keys.js",
         "core.js",
+        "shapes.js",
         "main.js",
         "rider-models.js",
         "editor.js",

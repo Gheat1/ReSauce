@@ -932,6 +932,10 @@ function pageWeather(main, r) {
 function pageSettings(main, right, r) {
   const gen = card('ReSauce', 'v' + api.version + '. Only you see your mods.');
   toggle(gen, 'Mods on', r.enabled !== false, '', on => { $('#edOn').checked = on; $('#edOn').dispatchEvent(new Event('change')); });
+  toggle(gen, 'Smooth shapes', !!r.shapes, 'Ramps and other shapes made of boxes become one smooth piece, to look at and to ride. Your own levels keep their boxes.', async on => {
+    if (on) r.shapes = true; else delete r.shapes;
+    await api.saveRecipe(); status('Saved. Works from the next level you open.');
+  });
   main.appendChild(gen);
   const sh = card('Share'), more = el('<div class="btns" style="flex-direction:column;align-items:stretch"></div>'); sh.appendChild(more);
   button(more, 'Download rider template (.glb)', 'For building a character in Blender', () => run('Building template…', async () => { await api.downloadTemplate(); status('Template downloaded.'); }));

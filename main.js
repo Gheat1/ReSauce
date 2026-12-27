@@ -122,6 +122,34 @@ async function serveData(url, input, init) {
     return origFetch(input, init);
   }
 }
+/* --- smooth shapes (shapes.js): the level's reply is changed on its way to the game, and the meshes it then asks for come from here --- */
+const LEVEL_RE = /\/api\/v1\/level\/getLevelInfo\.php/i, SHAPE_RE = /\/assets\/features\/[^?#]*\/(resauce-shape-[\w-]+)$/, SAVE_RE = /\/api\/v1\/level\/[^?#]*save/i;
+const shapeFiles = new Map();
+const gzip = text => new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+async function serveLevel(input, init) {
+  const r = await loadRecipe().catch(() => null), game = (/\/builds\/webgl\/(\d+)\//.exec(state.dataUrl || '') || [])[1];
+  if (!r || !r.shapes || r.enabled === false || !window.SSModShapes.GAMES[game]) return origFetch(input, init);
+  const res = await origFetch(input, init);
+  try {
+    // your own levels keep their boxes: you could save them, and the meshes only exist here
+    const me = new URLSearchParams(await new Response(init.body).text()).get('uid'), list = JSON.parse(await gunzip(unb64(await res.clone().text())).text());
+    let changed = false;
+    for (const level of list) {
+      if (!level.levelData || !me || !level.uid || String(level.uid) === me) continue;
+      const done = window.SSModShapes.smooth(unb64(level.levelData), game); if (!done) continue;
+      level.levelData = b64(done.bytes); done.files.forEach((file, name) => shapeFiles.set(name, file)); changed = true;
+    }
+    if (changed) return new Response(b64(await gzip(JSON.stringify(list))), { status: res.status, headers: { 'Content-Type': res.headers.get('Content-Type') || 'text/html' } });
+  } catch (e) { console.warn('[ReSauce] smooth shapes', e); }
+  return res;
+}
+// a copy with our meshes in it would be missing those parts for everyone, so it never leaves the page
+async function saveLevel(input, init) {
+  const body = init && init.body ? new TextDecoder('latin1').decode(await new Response(init.body).arrayBuffer()) : '';
+  if (!body.includes('/resauce-shape-')) return origFetch(input, init);
+  toast('Not saved. Turn off Smooth shapes, reload and try again.', 'err', 9000);
+  return new Response('', { status: 409 });
+}
 /* --- gear textures (signed-in outfits and preset outfits): the game downloads a texture per part and puts it on that part.
        For modded parts we merge it into the mod's texture layout so custom models/accessories keep their look. --- */
 const GEAR_INFO_RE = /\/gearPacks\/getGearPackInfo\.php/i, GEAR_IMG_RE = /^https?:\/\/images\.shredsauce\.com\/gear\/([A-Za-z0-9_-]+)\.png/i;
@@ -382,6 +410,10 @@ window.fetch = function (input, init) {
   try {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input && input.url;
     if (url && DATA_RE.test(url)) return serveData(url, input, init);
+    if (url && LEVEL_RE.test(url)) return serveLevel(input, init);
+    const shape = url && SHAPE_RE.exec(url);
+    if (shape && shapeFiles.has(shape[1])) return Promise.resolve(new Response(shapeFiles.get(shape[1]), { headers: { 'Content-Type': 'application/octet-stream' } }));
+    if (url && shapeFiles.size && SAVE_RE.test(url)) return saveLevel(input, init);
     if (url && GEAR_INFO_RE.test(url)) {
       const p = origFetch(input, init);
       // several riders' outfits can load at once (multiplayer): keep every pending one, not just the last
